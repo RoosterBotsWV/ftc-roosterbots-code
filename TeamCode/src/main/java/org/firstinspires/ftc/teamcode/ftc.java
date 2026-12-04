@@ -21,10 +21,13 @@ public class ftc extends LinearOpMode {
     private DcMotorEx flywheelMotor2 = null;
 
     private static final double FLYWHEEL_MOTOR_TICKS_PER_REV = 560;
-    private double targetRpm = 150.0;
+    private double targetRpm1 = 150.0;
+    private double targetRpm2 = 150.0;
 
     private boolean dpadUpPressedLast = false;
     private boolean dpadDownPressedLast = false;
+    private boolean dpadRightPressedLast = false;
+    private boolean dpadLeftPressedLast = false;
 
     // --- Servo Motor ---
     private Servo servo = null;
@@ -48,9 +51,9 @@ public class ftc extends LinearOpMode {
             bl = hardwareMap.get(DcMotorEx.class, "bl");
 
             fr.setDirection(DcMotorEx.Direction.FORWARD);
-            fl.setDirection(DcMotorEx.Direction.FORWARD);
+            fl.setDirection(DcMotorEx.Direction.REVERSE);
             br.setDirection(DcMotorEx.Direction.FORWARD);
-            bl.setDirection(DcMotorEx.Direction.FORWARD);
+            bl.setDirection(DcMotorEx.Direction.REVERSE);
 
             fr.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
             fl.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
@@ -102,7 +105,8 @@ public class ftc extends LinearOpMode {
         telemetry.addLine("L-Stick RIGHT: FL/FR fwd, BL/BR rev (Strafe Right)");
         telemetry.addLine("Left Bumper: All 4 motors fwd");
         telemetry.addLine("Right Bumper: All 4 motors rev");
-        telemetry.addLine("DPAD UP/DOWN: Increase/Decrease Target RPM");
+        telemetry.addLine("DPAD UP/DOWN: Increase/Decrease Flywheel 1 RPM");
+        telemetry.addLine("DPAD RIGHT/LEFT: Increase/Decrease Flywheel 2 RPM");
         telemetry.addLine("Button A: Spin Flywheel 1");
         telemetry.addLine("Button B: Spin Flywheel 2");
         telemetry.addLine("Button Y: Servo Forward (Toggle)");
@@ -125,11 +129,11 @@ public class ftc extends LinearOpMode {
                 setMotorPowers(-TEST_POWER, TEST_POWER, -TEST_POWER, TEST_POWER);
                 telemetry.addData("Drive", "Joystick DOWN: FR/BR Rev, FL/BL Fwd");
             } else if (xAxis < -deadzone) {
-                setMotorPowers(-TEST_POWER, -TEST_POWER, TEST_POWER, TEST_POWER);
-                telemetry.addData("Drive", "Joystick LEFT (Strafe): FL/FR Rev, BL/BR Fwd");
+                setMotorPowers(TEST_POWER, -TEST_POWER, -TEST_POWER, TEST_POWER);
+                telemetry.addData("Drive", "Joystick LEFT: FR/BL Fwd, FL/BR Rev");
             } else if (xAxis > deadzone) {
-                setMotorPowers(TEST_POWER, TEST_POWER, -TEST_POWER, -TEST_POWER);
-                telemetry.addData("Drive", "Joystick RIGHT (Strafe): FL/FR Fwd, BL/BR Rev");
+                setMotorPowers(-TEST_POWER, TEST_POWER, TEST_POWER, -TEST_POWER);
+                telemetry.addData("Drive", "Joystick RIGHT: FL/BR Fwd, FR/BL Rev");
             } else if (gamepad1.left_bumper) {
                 setMotorPowers(TEST_POWER, TEST_POWER, TEST_POWER, TEST_POWER);
                 telemetry.addData("Drive", "Left Bumper: All Fwd");
@@ -142,22 +146,36 @@ public class ftc extends LinearOpMode {
             }
 
             // --- Flywheel Target RPM Adjustment ---
+            // Flywheel 1 RPM (DPAD Up / Down)
             if (gamepad1.dpad_up && !dpadUpPressedLast) {
-                targetRpm += 10;
+                targetRpm1 += 10;
             }
             if (gamepad1.dpad_down && !dpadDownPressedLast) {
-                targetRpm = Math.max(0, targetRpm - 10);
+                targetRpm1 = Math.max(0, targetRpm1 - 10);
             }
             dpadUpPressedLast = gamepad1.dpad_up;
             dpadDownPressedLast = gamepad1.dpad_down;
 
-            telemetry.addData("Target RPM", "%.0f RPM", targetRpm);
-            double targetVelocity = (targetRpm / 60.0) * FLYWHEEL_MOTOR_TICKS_PER_REV;
+            // Flywheel 2 RPM (DPAD Right / Left)
+            if (gamepad1.dpad_right && !dpadRightPressedLast) {
+                targetRpm2 += 10;
+            }
+            if (gamepad1.dpad_left && !dpadLeftPressedLast) {
+                targetRpm2 = Math.max(0, targetRpm2 - 10);
+            }
+            dpadRightPressedLast = gamepad1.dpad_right;
+            dpadLeftPressedLast = gamepad1.dpad_left;
+
+            telemetry.addData("Flywheel 1 Target", "%.0f RPM (DPAD Up/Down)", targetRpm1);
+            telemetry.addData("Flywheel 2 Target", "%.0f RPM (DPAD Right/Left)", targetRpm2);
+
+            double targetVelocity1 = (targetRpm1 / 60.0) * FLYWHEEL_MOTOR_TICKS_PER_REV;
+            double targetVelocity2 = (targetRpm2 / 60.0) * FLYWHEEL_MOTOR_TICKS_PER_REV;
 
             // --- Flywheel 1 Control ---
             if (flywheelMotor1 != null) {
                 if (gamepad1.a) {
-                    flywheelMotor1.setVelocity(targetVelocity);
+                    flywheelMotor1.setVelocity(targetVelocity1);
                     double actualRpm1 = (flywheelMotor1.getVelocity() / FLYWHEEL_MOTOR_TICKS_PER_REV) * 60.0;
                     telemetry.addData("Flywheel 1", "Actual: %.0f RPM", actualRpm1);
                 } else {
@@ -171,7 +189,7 @@ public class ftc extends LinearOpMode {
             // --- Flywheel 2 Control ---
             if (flywheelMotor2 != null) {
                 if (gamepad1.b) {
-                    flywheelMotor2.setVelocity(targetVelocity);
+                    flywheelMotor2.setVelocity(targetVelocity2);
                     double actualRpm2 = (flywheelMotor2.getVelocity() / FLYWHEEL_MOTOR_TICKS_PER_REV) * 60.0;
                     telemetry.addData("Flywheel 2", "Actual: %.0f RPM", actualRpm2);
                 } else {
