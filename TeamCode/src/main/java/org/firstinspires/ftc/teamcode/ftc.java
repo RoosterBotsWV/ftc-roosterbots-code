@@ -99,12 +99,12 @@ public class ftc extends LinearOpMode {
 
         telemetry.addData("Status", "Initialized. Ready to start.");
         telemetry.addLine("\n--- Controls Mapping ---");
-        telemetry.addLine("L-Stick UP: FR/BR fwd, FL/BL rev");
-        telemetry.addLine("L-Stick DOWN: FR/BR rev, FL/BL fwd");
-        telemetry.addLine("L-Stick LEFT: FL/FR rev, BL/BR fwd (Strafe Left)");
-        telemetry.addLine("L-Stick RIGHT: FL/FR fwd, BL/BR rev (Strafe Right)");
-        telemetry.addLine("Left Bumper: All 4 motors fwd");
-        telemetry.addLine("Right Bumper: All 4 motors rev");
+        telemetry.addLine("L-Stick UP: Forward");
+        telemetry.addLine("L-Stick DOWN: Backward");
+        telemetry.addLine("L-Stick LEFT: Turn left");
+        telemetry.addLine("L-Stick RIGHT: Turn right");
+        telemetry.addLine("Left Bumper: Strafe left");
+        telemetry.addLine("Right Bumper: Strafe right");
         telemetry.addLine("DPAD UP/DOWN: Increase/Decrease Flywheel 1 RPM");
         telemetry.addLine("DPAD RIGHT/LEFT: Increase/Decrease Flywheel 2 RPM");
         telemetry.addLine("Button A: Spin Flywheel 1");
@@ -123,23 +123,23 @@ public class ftc extends LinearOpMode {
             double deadzone = 0.5;
 
             if (yAxis > deadzone) {
-                setMotorPowers(TEST_POWER, -TEST_POWER, TEST_POWER, -TEST_POWER);
-                telemetry.addData("Drive", "Joystick UP: FR/BR Fwd, FL/BL Rev");
-            } else if (yAxis < -deadzone) {
-                setMotorPowers(-TEST_POWER, TEST_POWER, -TEST_POWER, TEST_POWER);
-                telemetry.addData("Drive", "Joystick DOWN: FR/BR Rev, FL/BL Fwd");
-            } else if (xAxis < -deadzone) {
-                setMotorPowers(TEST_POWER, -TEST_POWER, -TEST_POWER, TEST_POWER);
-                telemetry.addData("Drive", "Joystick LEFT: FR/BL Fwd, FL/BR Rev");
-            } else if (xAxis > deadzone) {
-                setMotorPowers(-TEST_POWER, TEST_POWER, TEST_POWER, -TEST_POWER);
-                telemetry.addData("Drive", "Joystick RIGHT: FL/BR Fwd, FR/BL Rev");
-            } else if (gamepad1.left_bumper) {
                 setMotorPowers(TEST_POWER, TEST_POWER, TEST_POWER, TEST_POWER);
-                telemetry.addData("Drive", "Left Bumper: All Fwd");
-            } else if (gamepad1.right_bumper) {
+                telemetry.addData("Drive", "Forward");
+            } else if (yAxis < -deadzone) {
                 setMotorPowers(-TEST_POWER, -TEST_POWER, -TEST_POWER, -TEST_POWER);
-                telemetry.addData("Drive", "Right Bumper: All Rev");
+                telemetry.addData("Drive", "Backward");
+            } else if (xAxis < -deadzone) {
+                setMotorPowers(TEST_POWER, -TEST_POWER, TEST_POWER, -TEST_POWER);
+                telemetry.addData("Drive", "Turn left");
+            } else if (xAxis > deadzone) {
+                setMotorPowers(-TEST_POWER, TEST_POWER, -TEST_POWER, TEST_POWER);
+                telemetry.addData("Drive", "Turn right");
+            } else if (gamepad1.left_bumper) {
+                setMotorPowers(TEST_POWER, -TEST_POWER, -TEST_POWER, TEST_POWER);
+                telemetry.addData("Drive", "Strafe left");
+            } else if (gamepad1.right_bumper) {
+                setMotorPowers(-TEST_POWER, TEST_POWER, TEST_POWER, -TEST_POWER);
+                telemetry.addData("Drive", "Strafe right");
             } else {
                 setMotorPowers(0, 0, 0, 0);
                 telemetry.addData("Drive", "Stopped");
