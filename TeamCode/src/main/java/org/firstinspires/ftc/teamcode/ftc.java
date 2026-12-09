@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
+import com.qualcomm.robotcore.hardware.IMU;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -68,6 +71,16 @@ public class ftc extends LinearOpMode {
             telemetry.addData("Drive Motors", "Error: " + e.getMessage());
         }
 
+        IMU imu = hardwareMap.get(IMU.class, "imu");
+        RevHubOrientationOnRobot mounting = new RevHubOrientationOnRobot(
+                RevHubOrientationOnRobot.LogoFacingDirection.BACKWARD,
+                RevHubOrientationOnRobot.UsbFacingDirection.UP);
+        if (!imu.initialize(new IMU.Parameters(mounting))) {
+            telemetry.addLine("Drive unavailable: IMU initialization failed.");
+            telemetry.update();
+            return;
+        }
+
         // --- Initialize Flywheel Motors ---
         try {
             flywheelMotor1 = hardwareMap.get(DcMotorEx.class, "flywheel_motor_1");
@@ -99,12 +112,9 @@ public class ftc extends LinearOpMode {
 
         telemetry.addData("Status", "Initialized. Ready to start.");
         telemetry.addLine("\n--- Controls Mapping ---");
-        telemetry.addLine("L-Stick UP: Forward");
-        telemetry.addLine("L-Stick DOWN: Backward");
-        telemetry.addLine("L-Stick LEFT: Turn left");
-        telemetry.addLine("L-Stick RIGHT: Turn right");
-        telemetry.addLine("Left Bumper: Strafe left");
-        telemetry.addLine("Right Bumper: Strafe right");
+        telemetry.addLine("Point the robot toward field forward before Start.");
+        telemetry.addLine("Left stick: field-relative drive and strafe");
+        telemetry.addLine("Right stick: turn | Right stick click: reset field forward");
         telemetry.addLine("DPAD UP/DOWN: Increase/Decrease Flywheel 1 RPM");
         telemetry.addLine("DPAD RIGHT/LEFT: Increase/Decrease Flywheel 2 RPM");
         telemetry.addLine("Button A: Spin Flywheel 1");
@@ -114,36 +124,31 @@ public class ftc extends LinearOpMode {
         telemetry.update();
 
         waitForStart();
+        if (isStopRequested()) return;
+        imu.resetYaw();
+        boolean resetPressedLast = false;
 
         while (opModeIsActive()) {
-            
-            // --- Drive Motor Controls ---
-            double yAxis = -gamepad1.left_stick_y; 
-            double xAxis = gamepad1.left_stick_x;
-            double deadzone = 0.5;
+            boolean resetPressed = gamepad1.right_stick_button;
+            if (resetPressed && !resetPressedLast) imu.resetYaw();
+            resetPressedLast = resetPressed;
 
-            if (yAxis > deadzone) {
-                setMotorPowers(TEST_POWER, TEST_POWER, TEST_POWER, TEST_POWER);
-                telemetry.addData("Drive", "Forward");
-            } else if (yAxis < -deadzone) {
-                setMotorPowers(-TEST_POWER, -TEST_POWER, -TEST_POWER, -TEST_POWER);
-                telemetry.addData("Drive", "Backward");
-            } else if (xAxis < -deadzone) {
-                setMotorPowers(TEST_POWER, -TEST_POWER, TEST_POWER, -TEST_POWER);
-                telemetry.addData("Drive", "Turn left");
-            } else if (xAxis > deadzone) {
-                setMotorPowers(-TEST_POWER, TEST_POWER, -TEST_POWER, TEST_POWER);
-                telemetry.addData("Drive", "Turn right");
-            } else if (gamepad1.left_bumper) {
-                setMotorPowers(TEST_POWER, -TEST_POWER, -TEST_POWER, TEST_POWER);
-                telemetry.addData("Drive", "Strafe left");
-            } else if (gamepad1.right_bumper) {
-                setMotorPowers(-TEST_POWER, TEST_POWER, TEST_POWER, -TEST_POWER);
-                telemetry.addData("Drive", "Strafe right");
-            } else {
-                setMotorPowers(0, 0, 0, 0);
-                telemetry.addData("Drive", "Stopped");
-            }
+            double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+            double fieldForward = stickInput(-gamepad1.left_stick_y);
+            double fieldRight = stickInput(gamepad1.left_stick_x);
+            double turnRight = stickInput(gamepad1.right_stick_x);
+
+            // FTC yaw increases counterclockwise. Rotate the field command into robot axes.
+            double cos = Math.cos(heading);
+            double sin = Math.sin(heading);
+            double forward = fieldForward * cos - fieldRight * sin;
+            double right = fieldRight * cos + fieldForward * sin;
+            double scale = TEST_POWER / Math.max(1, Math.abs(forward) + Math.abs(right) + Math.abs(turnRight));
+            setMotorPowers((forward - right - turnRight) * scale,
+                    (forward + right + turnRight) * scale,
+                    (forward + right - turnRight) * scale,
+                    (forward - right + turnRight) * scale);
+            telemetry.addData("Field heading", "%.0f degrees", Math.toDegrees(heading));
 
             // --- Flywheel Target RPM Adjustment ---
             // Flywheel 1 RPM (DPAD Up / Down)
@@ -246,6 +251,10 @@ public class ftc extends LinearOpMode {
         if (flywheelMotor1 != null) flywheelMotor1.setVelocity(0);
         if (flywheelMotor2 != null) flywheelMotor2.setVelocity(0);
         if (servo != null) servo.setPosition(0.5);
+    }
+
+    private static double stickInput(double value) {
+        return Math.abs(value) < 0.05 ? 0.0 : value;
     }
 
     // Helper method to set drive motor powers safely
