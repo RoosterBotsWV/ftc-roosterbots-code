@@ -25,7 +25,7 @@ public class ftc extends LinearOpMode {
 
     private static final double FLYWHEEL_MOTOR_TICKS_PER_REV = 560;
     private double targetRpm1 = 150.0;
-    private double targetRpm2 = 150.0;
+    private double targetRpm2 = 90.0;
 
     private boolean dpadUpPressedLast = false;
     private boolean dpadDownPressedLast = false;
