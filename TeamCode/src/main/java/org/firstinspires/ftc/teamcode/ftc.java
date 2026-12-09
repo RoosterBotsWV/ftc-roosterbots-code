@@ -117,8 +117,8 @@ public class ftc extends LinearOpMode {
         telemetry.addLine("Right stick: turn | Right stick click: reset field forward");
         telemetry.addLine("DPAD UP/DOWN: Increase/Decrease Flywheel 1 RPM");
         telemetry.addLine("DPAD RIGHT/LEFT: Increase/Decrease Flywheel 2 RPM");
-        telemetry.addLine("Button A: Spin Flywheel 1");
-        telemetry.addLine("Button B: Spin Flywheel 2");
+        telemetry.addLine("Button A: Toggle Flywheel 1 On/Off");
+        telemetry.addLine("Button B: Toggle Flywheel 2 On/Off");
         telemetry.addLine("Button Y: Servo Forward (Toggle)");
         telemetry.addLine("Button X: Servo Reverse (Toggle)");
         telemetry.update();
@@ -128,6 +128,10 @@ public class ftc extends LinearOpMode {
         imu.resetYaw();
         boolean resetPressedLast = false;
 
+        boolean flywheel1Enabled = false;
+        boolean aWasPressed = gamepad1.a;
+        boolean flywheel2Enabled = false;
+        boolean bWasPressed = gamepad1.b;
         while (opModeIsActive()) {
             boolean resetPressed = gamepad1.right_stick_button;
             if (resetPressed && !resetPressedLast) imu.resetYaw();
@@ -178,8 +182,14 @@ public class ftc extends LinearOpMode {
             double targetVelocity2 = (targetRpm2 / 60.0) * FLYWHEEL_MOTOR_TICKS_PER_REV;
 
             // --- Flywheel 1 Control ---
+            boolean aPressed = gamepad1.a;
+            if (aPressed && !aWasPressed) {
+                flywheel1Enabled = !flywheel1Enabled;
+            }
+            aWasPressed = aPressed;
+
             if (flywheelMotor1 != null) {
-                if (gamepad1.a) {
+                if (flywheel1Enabled) {
                     flywheelMotor1.setVelocity(targetVelocity1);
                     double actualRpm1 = (flywheelMotor1.getVelocity() / FLYWHEEL_MOTOR_TICKS_PER_REV) * 60.0;
                     telemetry.addData("Flywheel 1", "Actual: %.0f RPM", actualRpm1);
@@ -192,8 +202,14 @@ public class ftc extends LinearOpMode {
             }
 
             // --- Flywheel 2 Control ---
+            boolean bPressed = gamepad1.b;
+            if (bPressed && !bWasPressed) {
+                flywheel2Enabled = !flywheel2Enabled;
+            }
+            bWasPressed = bPressed;
+
             if (flywheelMotor2 != null) {
-                if (gamepad1.b) {
+                if (flywheel2Enabled) {
                     flywheelMotor2.setVelocity(targetVelocity2);
                     double actualRpm2 = (flywheelMotor2.getVelocity() / FLYWHEEL_MOTOR_TICKS_PER_REV) * 60.0;
                     telemetry.addData("Flywheel 2", "Actual: %.0f RPM", actualRpm2);
