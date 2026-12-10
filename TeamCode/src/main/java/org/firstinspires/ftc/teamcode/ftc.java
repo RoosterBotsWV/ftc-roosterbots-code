@@ -122,6 +122,7 @@ public class ftc extends LinearOpMode {
         telemetry.addLine("DPAD RIGHT/LEFT: Increase/Decrease Flywheel 2 RPM");
         telemetry.addLine("Button A: Toggle Flywheel 1 On/Off");
         telemetry.addLine("B: Toggle Flywheel 2 | Double-tap: reverse for 1 second, then stop");
+        telemetry.addLine("RT: Start both flywheels + reverse servo, or stop all if any are running");
         telemetry.addLine("Button Y: Servo Forward (Toggle)");
         telemetry.addLine("Button X: Servo Reverse (Toggle)");
         telemetry.update();
@@ -137,7 +138,26 @@ public class ftc extends LinearOpMode {
         boolean bWasPressed = gamepad1.b;
         double pendingBTapUntil = -1.0;
         double reverseUntil = -1.0;
+        boolean rtWasPressed = gamepad1.right_trigger > 0.5;
         while (opModeIsActive()) {
+            boolean rtPressed = gamepad1.right_trigger > 0.5;
+            if (rtPressed && !rtWasPressed) {
+                boolean startGroup = !flywheel1Enabled && !flywheel2Enabled
+                        && getRuntime() >= reverseUntil && servoState == ServoState.STOPPED;
+                flywheel1Enabled = startGroup;
+                flywheel2Enabled = startGroup;
+                servoState = startGroup ? ServoState.REVERSE : ServoState.STOPPED;
+                pendingBTapUntil = -1.0;
+                reverseUntil = -1.0;
+
+                // Give the group command priority over simultaneous button presses.
+                aWasPressed = gamepad1.a;
+                bWasPressed = gamepad1.b;
+                xPressedLast = gamepad1.x;
+                yPressedLast = gamepad1.y;
+            }
+            rtWasPressed = rtPressed;
+
             boolean resetPressed = gamepad1.right_stick_button;
             if (resetPressed && !resetPressedLast) imu.resetYaw();
             resetPressedLast = resetPressed;
