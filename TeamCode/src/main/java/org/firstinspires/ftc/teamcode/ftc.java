@@ -24,7 +24,7 @@ public class ftc extends LinearOpMode {
     private DcMotorEx flywheelMotor2 = null;
 
     private static final double FLYWHEEL_MOTOR_TICKS_PER_REV = 560;
-    private double targetRpm1 = 150.0;
+    private double targetRpm1 = 130.0;
     private double targetRpm2 = 110.0;
     private static final double B_DOUBLE_TAP_SECONDS = 0.35;
     private static final double FLYWHEEL_2_REVERSE_SECONDS = 1.0;
