@@ -26,6 +26,8 @@ public class ftc extends LinearOpMode {
     private static final double FLYWHEEL_MOTOR_TICKS_PER_REV = 560;
     private double targetRpm1 = 150.0;
     private double targetRpm2 = 90.0;
+    private static final double B_DOUBLE_TAP_SECONDS = 0.35;
+    private static final double FLYWHEEL_2_REVERSE_SECONDS = 1.0;
 
     private boolean dpadUpPressedLast = false;
     private boolean dpadDownPressedLast = false;
@@ -118,7 +120,7 @@ public class ftc extends LinearOpMode {
         telemetry.addLine("DPAD UP/DOWN: Increase/Decrease Flywheel 1 RPM");
         telemetry.addLine("DPAD RIGHT/LEFT: Increase/Decrease Flywheel 2 RPM");
         telemetry.addLine("Button A: Toggle Flywheel 1 On/Off");
-        telemetry.addLine("Button B: Toggle Flywheel 2 On/Off");
+        telemetry.addLine("B: Toggle Flywheel 2 | Double-tap: reverse for 1 second, then stop");
         telemetry.addLine("Button Y: Servo Forward (Toggle)");
         telemetry.addLine("Button X: Servo Reverse (Toggle)");
         telemetry.update();
@@ -132,6 +134,8 @@ public class ftc extends LinearOpMode {
         boolean aWasPressed = gamepad1.a;
         boolean flywheel2Enabled = false;
         boolean bWasPressed = gamepad1.b;
+        double pendingBTapUntil = -1.0;
+        double reverseUntil = -1.0;
         while (opModeIsActive()) {
             boolean resetPressed = gamepad1.right_stick_button;
             if (resetPressed && !resetPressedLast) imu.resetYaw();
@@ -202,14 +206,30 @@ public class ftc extends LinearOpMode {
             }
 
             // --- Flywheel 2 Control ---
+            double now = getRuntime();
             boolean bPressed = gamepad1.b;
-            if (bPressed && !bWasPressed) {
+            if (pendingBTapUntil >= 0 && now > pendingBTapUntil) {
                 flywheel2Enabled = !flywheel2Enabled;
+                pendingBTapUntil = -1.0;
+            }
+            if (bPressed && !bWasPressed) {
+                if (now < reverseUntil) {
+                    reverseUntil = -1.0;
+                } else if (pendingBTapUntil >= 0) {
+                    flywheel2Enabled = false;
+                    pendingBTapUntil = -1.0;
+                    reverseUntil = now + FLYWHEEL_2_REVERSE_SECONDS;
+                } else {
+                    pendingBTapUntil = now + B_DOUBLE_TAP_SECONDS;
+                }
             }
             bWasPressed = bPressed;
 
             if (flywheelMotor2 != null) {
-                if (flywheel2Enabled) {
+                if (now < reverseUntil) {
+                    flywheelMotor2.setVelocity(-targetVelocity2);
+                    telemetry.addData("Flywheel 2", "Reversing: %.1f s", reverseUntil - now);
+                } else if (flywheel2Enabled) {
                     flywheelMotor2.setVelocity(targetVelocity2);
                     double actualRpm2 = (flywheelMotor2.getVelocity() / FLYWHEEL_MOTOR_TICKS_PER_REV) * 60.0;
                     telemetry.addData("Flywheel 2", "Actual: %.0f RPM", actualRpm2);
