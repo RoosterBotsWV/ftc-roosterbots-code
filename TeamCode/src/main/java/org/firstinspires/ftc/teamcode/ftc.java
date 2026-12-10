@@ -28,6 +28,7 @@ public class ftc extends LinearOpMode {
     private double targetRpm2 = 90.0;
     private static final double B_DOUBLE_TAP_SECONDS = 0.35;
     private static final double FLYWHEEL_2_REVERSE_SECONDS = 1.0;
+    private static final double FLYWHEEL_2_REVERSE_RPM = 150.0;
 
     private boolean dpadUpPressedLast = false;
     private boolean dpadDownPressedLast = false;
@@ -227,7 +228,7 @@ public class ftc extends LinearOpMode {
 
             if (flywheelMotor2 != null) {
                 if (now < reverseUntil) {
-                    flywheelMotor2.setVelocity(-targetVelocity2);
+                    flywheelMotor2.setVelocity(-FLYWHEEL_2_REVERSE_RPM / 60.0 * FLYWHEEL_MOTOR_TICKS_PER_REV);
                     telemetry.addData("Flywheel 2", "Reversing: %.1f s", reverseUntil - now);
                 } else if (flywheel2Enabled) {
                     flywheelMotor2.setVelocity(targetVelocity2);
