@@ -118,11 +118,11 @@ public class ftc extends LinearOpMode {
         telemetry.addLine("Point the robot toward field forward before Start.");
         telemetry.addLine("Left stick: field-relative drive and strafe");
         telemetry.addLine("Right stick: turn | Right stick click: reset field forward");
-        telemetry.addLine("DPAD UP/DOWN: Increase/Decrease Flywheel 1 RPM");
+        telemetry.addLine("DPAD UP/DOWN: Adjust Flywheel 1 by 5 RPM per press");
         telemetry.addLine("DPAD RIGHT/LEFT: Increase/Decrease Flywheel 2 RPM");
         telemetry.addLine("Button A: Toggle Flywheel 1 On/Off");
         telemetry.addLine("B: Toggle Flywheel 2 | Double-tap: reverse for 1 second, then stop");
-        telemetry.addLine("RT: Start both flywheels + reverse servo, or stop all if any are running");
+        telemetry.addLine("RT: Start flywheel 1, then flywheel 2 + reverse servo after 1 sec. Squeeze again to stop all.");
         telemetry.addLine("Button Y: Servo Forward (Toggle)");
         telemetry.addLine("Button X: Servo Reverse (Toggle)");
         telemetry.update();
@@ -139,14 +139,17 @@ public class ftc extends LinearOpMode {
         double pendingBTapUntil = -1.0;
         double reverseUntil = -1.0;
         boolean rtWasPressed = gamepad1.right_trigger > 0.5;
+        double rtFollowUpAt = -1.0;
         while (opModeIsActive()) {
             boolean rtPressed = gamepad1.right_trigger > 0.5;
             if (rtPressed && !rtWasPressed) {
-                boolean startGroup = !flywheel1Enabled && !flywheel2Enabled
-                        && getRuntime() >= reverseUntil && servoState == ServoState.STOPPED;
+                double rtTime = getRuntime();
+                boolean startGroup = rtFollowUpAt < 0 && !flywheel1Enabled && !flywheel2Enabled
+                        && rtTime >= reverseUntil && servoState == ServoState.STOPPED;
                 flywheel1Enabled = startGroup;
-                flywheel2Enabled = startGroup;
-                servoState = startGroup ? ServoState.REVERSE : ServoState.STOPPED;
+                flywheel2Enabled = false;
+                servoState = ServoState.STOPPED;
+                rtFollowUpAt = startGroup ? rtTime + 1.0 : -1.0;
                 pendingBTapUntil = -1.0;
                 reverseUntil = -1.0;
 
@@ -157,6 +160,14 @@ public class ftc extends LinearOpMode {
                 yPressedLast = gamepad1.y;
             }
             rtWasPressed = rtPressed;
+
+            if (rtFollowUpAt >= 0 && getRuntime() >= rtFollowUpAt) {
+                rtFollowUpAt = -1.0;
+                flywheel2Enabled = true;
+                pendingBTapUntil = -1.0;
+                reverseUntil = -1.0;
+                servoState = ServoState.REVERSE;
+            }
 
             boolean resetPressed = gamepad1.right_stick_button;
             if (resetPressed && !resetPressedLast) imu.resetYaw();
@@ -182,10 +193,10 @@ public class ftc extends LinearOpMode {
             // --- Flywheel Target RPM Adjustment ---
             // Flywheel 1 RPM (DPAD Up / Down)
             if (gamepad1.dpad_up && !dpadUpPressedLast) {
-                targetRpm1 += 10;
+                targetRpm1 += 5;
             }
             if (gamepad1.dpad_down && !dpadDownPressedLast) {
-                targetRpm1 = Math.max(0, targetRpm1 - 10);
+                targetRpm1 = Math.max(0, targetRpm1 - 5);
             }
             dpadUpPressedLast = gamepad1.dpad_up;
             dpadDownPressedLast = gamepad1.dpad_down;
