@@ -118,7 +118,7 @@ public class ftc extends LinearOpMode {
         telemetry.addLine("Point the robot toward field forward before Start.");
         telemetry.addLine("Left stick: field-relative drive and strafe");
         telemetry.addLine("Right stick: turn | Right stick click: reset field forward");
-        telemetry.addLine("DPAD UP/DOWN: Adjust Flywheel 1 by 5 RPM per press");
+        telemetry.addLine("DPAD UP/DOWN: Adjust Flywheel 1 by 1 RPM per press");
         telemetry.addLine("DPAD RIGHT/LEFT: Increase/Decrease Flywheel 2 RPM");
         telemetry.addLine("Button A: Toggle Flywheel 1 On/Off");
         telemetry.addLine("B: Toggle Flywheel 2 | Double-tap: reverse for 1 second, then stop");
@@ -193,10 +193,10 @@ public class ftc extends LinearOpMode {
             // --- Flywheel Target RPM Adjustment ---
             // Flywheel 1 RPM (DPAD Up / Down)
             if (gamepad1.dpad_up && !dpadUpPressedLast) {
-                targetRpm1 += 5;
+                targetRpm1 += 1;
             }
             if (gamepad1.dpad_down && !dpadDownPressedLast) {
-                targetRpm1 = Math.max(0, targetRpm1 - 5);
+                targetRpm1 = Math.max(0, targetRpm1 - 1);
             }
             dpadUpPressedLast = gamepad1.dpad_up;
             dpadDownPressedLast = gamepad1.dpad_down;
